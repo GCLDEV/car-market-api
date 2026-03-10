@@ -1,0 +1,45 @@
+---
+description: Padrões para módulos NestJS no CarMarket
+globs: src/**/*.ts
+alwaysApply: false
+---
+
+# Padrões NestJS
+
+## Estrutura de módulo
+
+Cada recurso segue: `module.ts`, `controller.ts`, `service.ts`, `dto/`
+
+## Controller
+
+- Usar `ParseUUIDPipe` em params de ID
+- Decorators de Swagger: `@ApiTags`, `@ApiOperation`, `@ApiResponse`, `@ApiBearerAuth`
+- Rotas protegidas: `@Roles('ADMIN', 'SELLER')` — role do JWT
+- Rotas públicas: `@Public()`
+
+```typescript
+// ✅ CORRETO
+@Delete(':id')
+@Roles('ADMIN', 'SELLER')
+@ApiBearerAuth()
+@HttpCode(HttpStatus.NO_CONTENT)
+remove(@Param('id', ParseUUIDPipe) id: string) {
+  return this.service.remove(id);
+}
+
+// ❌ ERRADO — sem validação de UUID, sem role
+@Delete(':id')
+remove(@Param('id') id: string) { ... }
+```
+
+## Service
+
+- Injetar `PrismaService` via construtor
+- Lançar `NotFoundException` quando recurso não existe
+- Tratar `P2002` (unique constraint) com `ConflictException`
+- Nunca retornar `password` — usar `select` do Prisma
+
+## DTOs
+
+- Usar imports do `@nestjs/swagger` para `PartialType`/`OmitType` (não `@nestjs/mapped-types`)
+- Usar `!` (definite assignment) nos campos obrigatórios

@@ -1,0 +1,42 @@
+---
+description: Convenções Prisma ORM do CarMarket
+globs: prisma/**
+alwaysApply: false
+---
+
+# Prisma Conventions
+
+## Schema
+
+- IDs: `String @id @default(uuid())`
+- Timestamps: `createdAt`/`updatedAt` com `@map("snake_case")`
+- Tabelas mapeadas com `@@map("plural_snake_case")`
+- Índices em campos de busca frequente e foreign keys
+
+```prisma
+// ✅ Padrão do projeto
+model Example {
+  id        String   @id @default(uuid())
+  name      String
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("examples")
+}
+```
+
+## Queries
+
+- Sempre usar `select` para excluir password do User
+- Usar `include` com `select` para relações (não trazer tudo)
+- Paginação: `skip`/`take` via `PaginationQueryDto`
+
+## Após alterar schema
+
+1. `npx prisma generate` (local)
+2. `npx prisma migrate dev --name descricao`
+3. Atualizar seed se necessário

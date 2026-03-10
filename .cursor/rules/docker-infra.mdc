@@ -1,0 +1,30 @@
+---
+description: Docker e infraestrutura do CarMarket
+globs: Dockerfile, docker-compose.yml, .dockerignore
+alwaysApply: false
+---
+
+# Docker & Infra
+
+## Containers
+
+- `carmarket-api` — NestJS (porta 3000)
+- `carmarket-db` — PostgreSQL 16 Alpine (porta 5432)
+
+## Desenvolvimento
+
+- Dockerfile usa multi-stage: `development` (com watch) e `production`
+- Volume `.:/app` para hot-reload, volume nomeado `node_modules`
+- O CMD do dev stage roda: `npm install → prisma generate → prisma migrate → start:dev`
+
+## Variáveis de ambiente
+
+Definir no `docker-compose.yml` E no `.env`:
+- `DATABASE_URL` (apontar para `postgres` no compose, `localhost` local)
+- `JWT_SECRET`, `JWT_EXPIRES_IN`
+- `PORT`, `NODE_ENV`
+
+## Cuidados no Windows
+
+- Não usar scripts `.sh` como entrypoint (problema de CRLF)
+- Usar `CMD ["sh", "-c", "..."]` diretamente no Dockerfile

@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SELLER
+  BUYER
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  phone     String?
+  role      Role     @default(BUYER)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cars             Car[]
+  favorites        Favorite[]
+  sentMessages     Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+
+  @@index([role])
+  @@map("users")
+}
+
+model Car {
+  id          String   @id @default(uuid())
+  title       String
+  brand       String
+  model       String
+  year        Int
+  price       Decimal  @db.Decimal(12, 2)
+  mileage     Int
+  color       String
+  description String?
+  imageUrl    String?  @map("image_url")
+  status      CarStatus @default(ACTIVE)
+  userId      String   @map("user_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  favorites Favorite[]
+  messages  Message[]
+
+  @@index([brand])
+  @@index([status])
+  @@index([userId])
+  @@map("cars")
+}
+
+enum CarStatus {
+  ACTIVE
+  SOLD
+  INACTIVE
+}
+
+model Favorite {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  carId     String   @map("car_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  car  Car  @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, carId])
+  @@map("favorites")
+}
+
+model Message {
+  id         String    @id @default(uuid())
+  content    String
+  senderId   String    @map("sender_id")
+  receiverId String    @map("receiver_id")
+  carId      String    @map("car_id")
+  readAt     DateTime? @map("read_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  sender   User @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  car      Car  @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([carId])
+  @@map("messages")
+}

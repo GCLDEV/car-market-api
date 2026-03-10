@@ -1,0 +1,37 @@
+---
+description: Regras de autenticação e segurança do CarMarket
+globs: src/auth/**/*.ts, src/common/guards/**/*.ts, src/common/decorators/**/*.ts
+alwaysApply: false
+---
+
+# Auth & Segurança
+
+## Princípios (OWASP)
+
+- **Assume breach**: rotas protegidas por padrão (`JwtAuthGuard` global)
+- **Fail secure**: sem token = 401, sem role = 403
+- **Least privilege**: cada rota com role mínima necessária
+- **Anti-enumeração**: mensagem genérica "Credenciais inválidas" no login
+
+## JWT
+
+- Payload: `{ sub: userId, email, role }`
+- Secret e expiração via `.env` (`JWT_SECRET`, `JWT_EXPIRES_IN`)
+- Strategy valida se user ainda existe no banco
+
+## Senhas
+
+- bcrypt com **12 salt rounds**
+- Validação: min 8 chars, maiúscula, minúscula, número, especial
+- **Nunca** retornar em responses
+
+## Guards (ordem de execução)
+
+1. `JwtAuthGuard` — verifica token (pula se `@Public()`)
+2. `RolesGuard` — verifica role do `request.user` (pula se sem `@Roles()`)
+
+## Decorators disponíveis
+
+- `@Public()` — libera rota do JWT
+- `@Roles('ADMIN', 'SELLER')` — restringe por role
+- `@CurrentUser()` — extrai user do request (ex: `@CurrentUser('id')`)

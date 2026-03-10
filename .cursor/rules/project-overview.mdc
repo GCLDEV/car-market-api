@@ -1,0 +1,30 @@
+---
+description: CarMarket API - visão geral do projeto e convenções
+alwaysApply: true
+---
+
+# CarMarket API
+
+API de marketplace de carros: NestJS + TypeScript + Prisma + PostgreSQL.
+
+## Stack
+
+- **NestJS 11** com módulos, **Prisma 6** ORM, **PostgreSQL 16**
+- Autenticação via **JWT + bcrypt**, RBAC com roles (ADMIN, SELLER, BUYER)
+- Swagger em `/docs`, prefixo global `/api`
+
+## Arquitetura
+
+- Camadas: **Controller → Service → Prisma** (nunca business logic no controller)
+- Módulos: `auth`, `users`, `cars`, `favorites`, `messages`
+- `PrismaModule` é `@Global()` — disponível em todos os módulos
+- Guards globais: `JwtAuthGuard` (autenticação) + `RolesGuard` (autorização)
+- Rotas **protegidas por padrão** — usar `@Public()` para liberar
+
+## Convenções
+
+- Responder sempre em **português** nas mensagens
+- Usar `class-validator` para validação de DTOs
+- Nunca expor `password` nas responses (usar `select` do Prisma)
+- Secrets sempre via variáveis de ambiente (`.env`)
+- IDs são **UUID** (string), não números

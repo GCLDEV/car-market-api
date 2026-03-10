@@ -1,0 +1,103 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateCarDto } from './dto/create-car.dto';
+import { UpdateCarDto } from './dto/update-car.dto';
+import { FilterCarsDto } from './dto/filter-cars.dto';
+
+@Injectable()
+export class CarsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(createCarDto: CreateCarDto) {
+    return this.prisma.car.create({
+      data: {
+        ...createCarDto,
+        price: new Prisma.Decimal(createCarDto.price),
+      },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+  }
+
+  async findAll(filters: FilterCarsDto) {
+    const where: Prisma.CarWhereInput = {};
+
+    if (filters.brand) {
+      where.brand = { contains: filters.brand, mode: 'insensitive' };
+    }
+    if (filters.model) {
+      where.model = { contains: filters.model, mode: 'insensitive' };
+    }
+    if (filters.yearMin || filters.yearMax) {
+      where.year = {
+        ...(filters.yearMin && { gte: filters.yearMin }),
+        ...(filters.yearMax && { lte: filters.yearMax }),
+      };
+    }
+    if (filters.priceMin || filters.priceMax) {
+      where.price = {
+        ...(filters.priceMin && { gte: filters.priceMin }),
+        ...(filters.priceMax && { lte: filters.priceMax }),
+      };
+    }
+    if (filters.status) {
+      where.status = filters.status;
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.car.findMany({
+        where,
+        include: { user: { select: { id: true, name: true } } },
+        skip: filters.skip,
+        take: filters.limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.car.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page: filters.page,
+        limit: filters.limit,
+        totalPages: Math.ceil(total / filters.limit),
+      },
+    };
+  }
+
+  async findOne(id: string) {
+    const car = await this.prisma.car.findUnique({
+      where: { id },
+      include: {
+        user: { select: { id: true, name: true, email: true, phone: true } },
+      },
+    });
+
+    if (!car) {
+      throw new NotFoundException(`Carro com ID "${id}" não encontrado`);
+    }
+
+    return car;
+  }
+
+  async update(id: string, updateCarDto: UpdateCarDto) {
+    await this.findOne(id);
+
+    const data: Prisma.CarUpdateInput = { ...updateCarDto };
+    if (updateCarDto.price !== undefined) {
+      data.price = new Prisma.Decimal(updateCarDto.price);
+    }
+
+    return this.prisma.car.update({
+      where: { id },
+      data,
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+  }
+
+  async remove(id: string) {
+    await this.findOne(id);
+    return this.prisma.car.delete({ where: { id } });
+  }
+}
