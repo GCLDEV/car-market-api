@@ -24,11 +24,26 @@ import { UpdateCarDto } from './dto/update-car.dto';
 import { FilterCarsDto } from './dto/filter-cars.dto';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @ApiTags('Cars')
 @Controller('cars')
 export class CarsController {
   constructor(private readonly carsService: CarsService) {}
+
+  @Get('my')
+  @Roles('ADMIN', 'SELLER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Listar meus anúncios (vendedor/admin)' })
+  @ApiResponse({ status: 200, description: 'Lista de carros do usuário' })
+  @ApiResponse({ status: 401, description: 'Não autenticado' })
+  @ApiResponse({ status: 403, description: 'Acesso negado' })
+  findMyCars(
+    @CurrentUser('id') userId: string,
+    @Query() filters: FilterCarsDto,
+  ) {
+    return this.carsService.findAllByUser(userId, filters);
+  }
 
   @Post()
   @Roles('ADMIN', 'SELLER')

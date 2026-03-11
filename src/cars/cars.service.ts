@@ -19,9 +19,20 @@ export class CarsService {
     });
   }
 
+  async findAllByUser(userId: string, filters: FilterCarsDto) {
+    const where: Prisma.CarWhereInput = { userId };
+    return this.findAllWithWhere(where, filters);
+  }
+
   async findAll(filters: FilterCarsDto) {
     const where: Prisma.CarWhereInput = {};
+    return this.findAllWithWhere(where, filters);
+  }
 
+  private async findAllWithWhere(
+    where: Prisma.CarWhereInput,
+    filters: FilterCarsDto,
+  ) {
     if (filters.search) {
       where.OR = [
         { brand: { contains: filters.search, mode: 'insensitive' } },
@@ -50,15 +61,17 @@ export class CarsService {
       where.status = filters.status;
     }
 
+    const baseWhere = { ...where };
+
     const [data, total] = await Promise.all([
       this.prisma.car.findMany({
-        where,
+        where: baseWhere,
         include: { user: { select: { id: true, name: true } } },
         skip: filters.skip,
         take: filters.limit,
         orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.car.count({ where }),
+      this.prisma.car.count({ where: baseWhere }),
     ]);
 
     return {
