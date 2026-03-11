@@ -4,6 +4,7 @@ import { CreateCarDto } from './create-car.dto';
 
 enum CarStatus {
   ACTIVE = 'ACTIVE',
+  PAUSED = 'PAUSED',
   SOLD = 'SOLD',
   INACTIVE = 'INACTIVE',
 }

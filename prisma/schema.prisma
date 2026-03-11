@@ -60,6 +60,7 @@ model Car {
 
 enum CarStatus {
   ACTIVE
+  PAUSED
   SOLD
   INACTIVE
 }

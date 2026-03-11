@@ -5,6 +5,7 @@ import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 
 enum CarStatus {
   ACTIVE = 'ACTIVE',
+  PAUSED = 'PAUSED',
   SOLD = 'SOLD',
   INACTIVE = 'INACTIVE',
 }

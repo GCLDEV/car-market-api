@@ -87,8 +87,9 @@ export class CarsController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateCarDto: UpdateCarDto,
+    @CurrentUser() user: { id: string; role: string },
   ) {
-    return this.carsService.update(id, updateCarDto);
+    return this.carsService.update(id, updateCarDto, user);
   }
 
   @Delete(':id')
@@ -101,7 +102,10 @@ export class CarsController {
   @ApiResponse({ status: 401, description: 'Não autenticado' })
   @ApiResponse({ status: 403, description: 'Acesso negado' })
   @ApiResponse({ status: 404, description: 'Carro não encontrado' })
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.carsService.remove(id);
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { id: string; role: string },
+  ) {
+    return this.carsService.remove(id, user);
   }
 }

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCarDto } from './dto/create-car.dto';
@@ -26,6 +30,10 @@ export class CarsService {
 
   async findAll(filters: FilterCarsDto) {
     const where: Prisma.CarWhereInput = {};
+    // Listagem pública: só mostra ativos se status não for informado
+    if (filters.status === undefined) {
+      where.status = 'ACTIVE';
+    }
     return this.findAllWithWhere(where, filters);
   }
 
@@ -100,8 +108,15 @@ export class CarsService {
     return car;
   }
 
-  async update(id: string, updateCarDto: UpdateCarDto) {
-    await this.findOne(id);
+  async update(
+    id: string,
+    updateCarDto: UpdateCarDto,
+    user: { id: string; role: string },
+  ) {
+    const car = await this.findOne(id);
+    if (car.userId !== user.id && user.role !== 'ADMIN') {
+      throw new ForbiddenException('Você não pode editar este anúncio');
+    }
 
     const data: Prisma.CarUpdateInput = { ...updateCarDto };
     if (updateCarDto.price !== undefined) {
@@ -115,8 +130,11 @@ export class CarsService {
     });
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
+  async remove(id: string, user: { id: string; role: string }) {
+    const car = await this.findOne(id);
+    if (car.userId !== user.id && user.role !== 'ADMIN') {
+      throw new ForbiddenException('Você não pode excluir este anúncio');
+    }
     return this.prisma.car.delete({ where: { id } });
   }
 }
