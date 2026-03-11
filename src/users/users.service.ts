@@ -13,6 +13,7 @@ const USER_SELECT = {
   name: true,
   email: true,
   phone: true,
+  avatarUrl: true,
   role: true,
   createdAt: true,
   updatedAt: true,

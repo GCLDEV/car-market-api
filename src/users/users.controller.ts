@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -21,6 +22,7 @@ import { UsersService } from './users.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -49,16 +51,25 @@ export class UsersController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Atualizar dados do usuário' })
+  @ApiOperation({ summary: 'Atualizar dados do usuário (próprio perfil ou admin)' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Usuário atualizado com sucesso' })
   @ApiResponse({ status: 401, description: 'Não autenticado' })
+  @ApiResponse({ status: 403, description: 'Acesso negado' })
   @ApiResponse({ status: 404, description: 'Usuário não encontrado' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateUserDto: UpdateUserDto,
+    @CurrentUser() currentUser: { id: string; role: string },
   ) {
-    return this.usersService.update(id, updateUserDto);
+    if (id !== currentUser.id && currentUser.role !== 'ADMIN') {
+      throw new ForbiddenException('Você não pode editar este perfil');
+    }
+    const data = { ...updateUserDto };
+    if (id === currentUser.id && currentUser.role !== 'ADMIN') {
+      delete (data as Record<string, unknown>).role;
+    }
+    return this.usersService.update(id, data);
   }
 
   @Delete(':id')

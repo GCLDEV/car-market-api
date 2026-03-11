@@ -32,6 +32,12 @@ export class CreateUserDto {
   @MaxLength(20)
   phone?: string;
 
+  @ApiPropertyOptional({ example: 'https://example.com/avatar.jpg' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  avatarUrl?: string;
+
   @ApiPropertyOptional({ enum: RoleEnum, default: RoleEnum.BUYER })
   @IsOptional()
   @IsEnum(RoleEnum)
