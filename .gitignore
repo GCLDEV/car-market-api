@@ -4,5 +4,6 @@ dist/
 *.js.map
 *.d.ts
 !nest-cli.json
+uploads/
 
 .agent

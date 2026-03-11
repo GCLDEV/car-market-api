@@ -13,6 +13,7 @@ services:
       - NODE_ENV=development
       - JWT_SECRET=carmarket-super-secret-jwt-key-change-in-production-2026!
       - JWT_EXPIRES_IN=24h
+      - API_URL=${API_URL:-http://localhost:3000}
     volumes:
       - .:/app
       - node_modules:/app/node_modules
