@@ -31,7 +31,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 export class CarsController {
   constructor(private readonly carsService: CarsService) {}
 
-  @Get('my')
+  @Get('list/my')
   @Roles('ADMIN', 'SELLER')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Listar meus anúncios (vendedor/admin)' })
