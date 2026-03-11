@@ -10,6 +10,14 @@ enum CarStatus {
 }
 
 export class FilterCarsDto extends PaginationQueryDto {
+  @ApiPropertyOptional({
+    example: 'ho',
+    description: 'Busca por marca OU modelo (filtro unificado)',
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
+
   @ApiPropertyOptional({ example: 'Honda' })
   @IsOptional()
   @IsString()

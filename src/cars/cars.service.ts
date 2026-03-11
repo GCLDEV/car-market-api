@@ -22,6 +22,12 @@ export class CarsService {
   async findAll(filters: FilterCarsDto) {
     const where: Prisma.CarWhereInput = {};
 
+    if (filters.search) {
+      where.OR = [
+        { brand: { contains: filters.search, mode: 'insensitive' } },
+        { model: { contains: filters.search, mode: 'insensitive' } },
+      ];
+    }
     if (filters.brand) {
       where.brand = { contains: filters.brand, mode: 'insensitive' };
     }
