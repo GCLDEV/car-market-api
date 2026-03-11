@@ -61,7 +61,7 @@ export class CreateCarDto {
 
   @ApiPropertyOptional({ example: 'https://example.com/car.jpg' })
   @IsOptional()
-  @IsUrl()
+  @IsUrl({ require_tld: false }) // aceita localhost (ex.: uploads em dev)
   imageUrl?: string;
 
   @ApiProperty({ example: 'uuid-do-usuario' })
