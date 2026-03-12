@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { MessagesService } from './messages.service';
+import { MessagesGateway } from './messages.gateway';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { FilterMessagesDto } from './dto/filter-messages.dto';
 
@@ -26,15 +27,20 @@ import { FilterMessagesDto } from './dto/filter-messages.dto';
 @ApiBearerAuth()
 @Controller('messages')
 export class MessagesController {
-  constructor(private readonly messagesService: MessagesService) {}
+  constructor(
+    private readonly messagesService: MessagesService,
+    private readonly messagesGateway: MessagesGateway,
+  ) {}
 
   @Post()
   @ApiOperation({ summary: 'Enviar uma nova mensagem' })
   @ApiResponse({ status: 201, description: 'Mensagem enviada com sucesso' })
   @ApiResponse({ status: 400, description: 'Dados inválidos' })
   @ApiResponse({ status: 401, description: 'Não autenticado' })
-  create(@Body() createMessageDto: CreateMessageDto) {
-    return this.messagesService.create(createMessageDto);
+  async create(@Body() createMessageDto: CreateMessageDto) {
+    const message = await this.messagesService.create(createMessageDto);
+    this.messagesGateway.emitNewMessage(message.receiverId, message);
+    return message;
   }
 
   @Get('conversations/:userId')
