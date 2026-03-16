@@ -6,6 +6,25 @@ const prisma = new PrismaClient();
 const BCRYPT_SALT_ROUNDS = 12;
 const DEFAULT_PASSWORD = 'Senha@123';
 
+
+// URLs de imagens reais para seed (avatares e carros)
+const AVATAR_BASE = 'https://api.dicebear.com/7.x/avataaars/png';
+const CAR_IMAGES: Record<string, string> = {
+  civic:
+    'https://cdn.motor1.com/images/mgl/W81RXg/s3/honda-civic-sedan-e-hev-2023.webp',
+  corolla:
+    'https://revistacarro.com.br/wp-content/uploads/2019/12/Toyota-Corolla-XEi_4.jpg',
+  tracker:
+    'https://s2-autoesporte.glbimg.com/RKcFglbvVNF3Sr2KJJLpiK5tHQ4=/0x0:2441x1531/888x0/smart/filters:strip_icc()/i.s3.glbimg.com/v1/AUTH_cf9d035bf26b4646b105bd958f32089d/internal_photos/bs/2023/e/Z/ABtwQ3QFaoo0TQ4zelUw/chevrolet-tracker-rs-8-1-.jpg',
+  hb20:
+    'https://s2-autoesporte.glbimg.com/VHp8UEwve35cuiLKWXHxackBoro=/0x0:2929x1946/888x0/smart/filters:strip_icc()/i.s3.glbimg.com/v1/AUTH_cf9d035bf26b4646b105bd958f32089d/internal_photos/bs/2021/J/l/hrJchjTGmmxpNL5qOC0Q/hyundai-hb20-diamond-plus-2020-grey-metallic-594050-3840x2160.jpg',
+  gol: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEit4w2wcntIJreTiei0xwXs7PN_GWVcPjd3QEFAiKPClXJ9-KXeGpvf0TtkJjbHvvQQZm-vT2Jdlh1IEaEuJGy5J2v5qY_vlHx_UFSznrG1x0C4CTRLTLVXB-zmCWVhZbXMn1WXLgvtEn4/s640-rw/VW-Gol-2019+%25287%2529.JPG',
+};
+
+function avatarUrl(seed: string): string {
+  return `${AVATAR_BASE}?seed=${encodeURIComponent(seed)}&size=200`;
+}
+
 async function main() {
   console.log('Limpando banco de dados...');
   await prisma.message.deleteMany();
@@ -24,6 +43,7 @@ async function main() {
       email: 'admin@carmarket.com',
       password: hashedPassword,
       phone: '(11) 90000-0000',
+      avatarUrl: avatarUrl('admin'),
       role: Role.ADMIN,
     },
   });
@@ -34,6 +54,7 @@ async function main() {
       email: 'carlos@email.com',
       password: hashedPassword,
       phone: '(11) 91111-1111',
+      avatarUrl: avatarUrl('carlos'),
       role: Role.SELLER,
     },
   });
@@ -44,6 +65,7 @@ async function main() {
       email: 'maria@email.com',
       password: hashedPassword,
       phone: '(21) 92222-2222',
+      avatarUrl: avatarUrl('maria'),
       role: Role.SELLER,
     },
   });
@@ -54,6 +76,7 @@ async function main() {
       email: 'joao@email.com',
       password: hashedPassword,
       phone: '(31) 93333-3333',
+      avatarUrl: avatarUrl('joao'),
       role: Role.BUYER,
     },
   });
@@ -64,6 +87,7 @@ async function main() {
       email: 'ana@email.com',
       password: hashedPassword,
       phone: '(41) 94444-4444',
+      avatarUrl: avatarUrl('ana'),
       role: Role.BUYER,
     },
   });
@@ -81,7 +105,7 @@ async function main() {
       color: 'Preto',
       description:
         'Civic EXL completo, único dono, revisões na concessionária. IPVA pago, sem multas.',
-      imageUrl: 'https://example.com/civic.jpg',
+      imageUrl: CAR_IMAGES.civic,
       status: CarStatus.ACTIVE,
       userId: seller1.id,
     },
@@ -98,7 +122,7 @@ async function main() {
       color: 'Branco Pérola',
       description:
         'Corolla XEi automático, bancos em couro, central multimídia. Pneus novos.',
-      imageUrl: 'https://example.com/corolla.jpg',
+      imageUrl: CAR_IMAGES.corolla,
       status: CarStatus.ACTIVE,
       userId: seller1.id,
     },
@@ -115,7 +139,7 @@ async function main() {
       color: 'Cinza',
       description:
         'Tracker Premier turbo, teto solar, câmera 360°. Ainda na garantia de fábrica.',
-      imageUrl: 'https://example.com/tracker.jpg',
+      imageUrl: CAR_IMAGES.tracker,
       status: CarStatus.ACTIVE,
       userId: seller2.id,
     },
@@ -132,7 +156,7 @@ async function main() {
       color: 'Vermelho',
       description:
         'HB20 Sense 1.0, direção elétrica, ar condicionado. Ótimo custo-benefício.',
-      imageUrl: 'https://example.com/hb20.jpg',
+      imageUrl: CAR_IMAGES.hb20,
       status: CarStatus.ACTIVE,
       userId: seller2.id,
     },
@@ -148,6 +172,7 @@ async function main() {
       mileage: 75000,
       color: 'Prata',
       description: 'Gol 1.6 MSI, completo. Carro já vendido.',
+      imageUrl: CAR_IMAGES.gol,
       status: CarStatus.SOLD,
       userId: seller1.id,
     },

@@ -1,10 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { v2 as cloudinary } from 'cloudinary';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { v2: cloudinary } = require('cloudinary');
 
 export interface UploadResult {
   url: string;
   publicId: string;
   secureUrl: string;
+}
+
+interface CloudinaryUploadResult {
+  secure_url: string;
+  public_id: string;
 }
 
 @Injectable()
@@ -18,7 +24,7 @@ export class UploadService {
     });
   }
 
-  async uploadImage(buffer: Buffer, filename: string): Promise<UploadResult> {
+  async uploadImage(buffer: Buffer, _filename: string): Promise<UploadResult> {
     const folder = process.env.CLOUDINARY_FOLDER || 'car-hub';
 
     return new Promise((resolve, reject) => {
@@ -27,7 +33,7 @@ export class UploadService {
           folder,
           resource_type: 'image',
         },
-        (error, result) => {
+        (error: Error | undefined, result: CloudinaryUploadResult | undefined) => {
           if (error) {
             reject(error);
             return;
