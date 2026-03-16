@@ -7,6 +7,7 @@ import {
   MaxFileSizeValidator,
   FileTypeValidator,
   HttpStatus,
+  BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
@@ -17,23 +18,17 @@ import {
   ApiBody,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { diskStorage } from 'multer';
-import { extname, join } from 'path';
-const uploadsDir = join(process.cwd(), 'uploads');
+import { memoryStorage } from 'multer';
+import { UploadService } from './upload.service';
 
-const storage = diskStorage({
-  destination: uploadsDir,
-  filename: (_, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const ext = extname(file.originalname) || '.jpg';
-    cb(null, `${uniqueSuffix}${ext}`);
-  },
-});
+const storage = memoryStorage();
 
 @ApiTags('Upload')
 @ApiBearerAuth()
 @Controller('upload')
 export class UploadController {
+  constructor(private readonly uploadService: UploadService) {}
+
   @Post('image')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -54,18 +49,18 @@ export class UploadController {
       },
     },
   })
-  @ApiOperation({ summary: 'Upload de imagem (até 5MB)' })
+  @ApiOperation({ summary: 'Upload de imagem (até 5MB) via Cloudinary' })
   @ApiResponse({ status: 201, description: 'Imagem enviada com sucesso' })
   @ApiResponse({ status: 400, description: 'Arquivo inválido' })
-  uploadImage(
+  async uploadImage(
     @UploadedFile(
       new ParseFilePipe({
         validators: [
           new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 }),
           new FileTypeValidator({
-          fileType: /^image\/(png|jpe?g|gif|webp)$/,
-          fallbackToMimetype: true,
-        }),
+            fileType: /^image\/(png|jpe?g|gif|webp)$/,
+            fallbackToMimetype: true,
+          }),
         ],
         fileIsRequired: true,
         errorHttpStatusCode: HttpStatus.BAD_REQUEST,
@@ -73,8 +68,20 @@ export class UploadController {
     )
     file: Express.Multer.File,
   ) {
-    const baseUrl = process.env.API_URL || 'http://localhost:3000';
-    const url = `${baseUrl}/api/uploads/${file.filename}`;
-    return { url, filename: file.filename };
+    if (!this.uploadService.isConfigured()) {
+      throw new BadRequestException(
+        'Cloudinary não configurado. Defina CLOUDINARY_NAME, CLOUDINARY_KEY e CLOUDINARY_SECRET no .env',
+      );
+    }
+
+    const result = await this.uploadService.uploadImage(
+      file.buffer,
+      file.originalname,
+    );
+
+    return {
+      url: result.secureUrl,
+      filename: result.publicId,
+    };
   }
 }
