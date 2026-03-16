@@ -53,8 +53,11 @@ export class CarsController {
   @ApiResponse({ status: 400, description: 'Dados inválidos' })
   @ApiResponse({ status: 401, description: 'Não autenticado' })
   @ApiResponse({ status: 403, description: 'Acesso negado' })
-  create(@Body() createCarDto: CreateCarDto) {
-    return this.carsService.create(createCarDto);
+  create(
+    @Body() createCarDto: CreateCarDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.carsService.create({ ...createCarDto, userId });
   }
 
   @Public()

@@ -13,10 +13,12 @@ import { FilterCarsDto } from './dto/filter-cars.dto';
 export class CarsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createCarDto: CreateCarDto) {
+  async create(createCarDto: CreateCarDto & { userId: string }) {
+    const { userId, ...dto } = createCarDto;
     return this.prisma.car.create({
       data: {
-        ...createCarDto,
+        ...dto,
+        userId,
         price: new Prisma.Decimal(createCarDto.price),
       },
       include: { user: { select: { id: true, name: true, email: true } } },

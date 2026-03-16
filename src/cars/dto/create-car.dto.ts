@@ -5,8 +5,6 @@ import {
   IsInt,
   IsNumber,
   IsOptional,
-  IsUrl,
-  IsUUID,
   Min,
   Max,
   MaxLength,
@@ -59,13 +57,12 @@ export class CreateCarDto {
   @MaxLength(2000)
   description?: string;
 
-  @ApiPropertyOptional({ example: 'https://example.com/car.jpg' })
+  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/xxx/car.jpg' })
   @IsOptional()
-  @IsUrl({ require_tld: false }) // aceita localhost (ex.: uploads em dev)
+  @IsString()
+  @MaxLength(2048)
   imageUrl?: string;
 
-  @ApiProperty({ example: 'uuid-do-usuario' })
-  @IsUUID()
-  @IsNotEmpty()
-  userId!: string;
+  /** @internal - preenchido pelo backend via token */
+  userId?: string;
 }

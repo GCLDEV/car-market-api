@@ -8,6 +8,7 @@ import {
   FileTypeValidator,
   HttpStatus,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
@@ -27,6 +28,8 @@ const storage = memoryStorage();
 @ApiBearerAuth()
 @Controller('upload')
 export class UploadController {
+  private readonly logger = new Logger(UploadController.name);
+
   constructor(private readonly uploadService: UploadService) {}
 
   @Post('image')
@@ -68,6 +71,8 @@ export class UploadController {
     )
     file: Express.Multer.File,
   ) {
+    this.logger.log(`Arquivo recebido: ${file.originalname} (${file.size} bytes)`);
+
     if (!this.uploadService.isConfigured()) {
       throw new BadRequestException(
         'Cloudinary não configurado. Defina CLOUDINARY_NAME, CLOUDINARY_KEY e CLOUDINARY_SECRET no .env',
@@ -79,6 +84,7 @@ export class UploadController {
       file.originalname,
     );
 
+    this.logger.log(`Upload Cloudinary OK: ${result.publicId}`);
     return {
       url: result.secureUrl,
       filename: result.publicId,

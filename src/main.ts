@@ -20,6 +20,20 @@ async function bootstrap() {
     prefix: '/api/uploads/',
   });
 
+  // Log de requisições de upload para debug
+  app.use((req, res, next) => {
+    if (req.path?.includes('/upload') || req.originalUrl?.includes('/upload')) {
+      console.log('[Upload] Request:', {
+        method: req.method,
+        path: req.path,
+        contentType: req.headers['content-type'],
+        contentLength: req.headers['content-length'],
+        authorization: req.headers.authorization ? 'Bearer ***' : 'ausente',
+      });
+    }
+    next();
+  });
+
   app.setGlobalPrefix('api');
 
   app.enableCors();
