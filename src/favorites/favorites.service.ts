@@ -3,18 +3,23 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { NotificationType } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateFavoriteDto } from './dto/create-favorite.dto';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 
 @Injectable()
 export class FavoritesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async create(createFavoriteDto: CreateFavoriteDto) {
     try {
-      return await this.prisma.favorite.create({
+      const favorite = await this.prisma.favorite.create({
         data: createFavoriteDto,
         include: {
           car: {
@@ -29,6 +34,26 @@ export class FavoritesService {
           },
         },
       });
+
+      const car = await this.prisma.car.findUnique({
+        where: { id: favorite.carId },
+        select: { userId: true, title: true },
+      });
+      const favoriter = await this.prisma.user.findUnique({
+        where: { id: createFavoriteDto.userId },
+        select: { name: true },
+      });
+      if (car && favoriter && car.userId !== createFavoriteDto.userId) {
+        await this.notificationsService.create({
+          userId: car.userId,
+          title: 'Carro favoritado',
+          message: `${favoriter.name} adicionou seu ${car.title} aos favoritos.`,
+          type: NotificationType.FAVORITE,
+          data: { carId: favorite.carId },
+        });
+      }
+
+      return favorite;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&

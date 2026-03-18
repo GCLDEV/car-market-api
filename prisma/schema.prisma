@@ -28,6 +28,7 @@ model User {
   favorites        Favorite[]
   sentMessages     Message[] @relation("SentMessages")
   receivedMessages Message[] @relation("ReceivedMessages")
+  notifications    Notification[]
 
   @@index([role])
   @@map("users")
@@ -96,4 +97,28 @@ model Message {
   @@index([receiverId])
   @@index([carId])
   @@map("messages")
+}
+
+enum NotificationType {
+  MESSAGE
+  CAR_UPDATE
+  FAVORITE
+  OTHER
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  title     String
+  message   String
+  type      NotificationType
+  readAt    DateTime?        @map("read_at")
+  data      Json?
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, readAt])
+  @@map("notifications")
 }

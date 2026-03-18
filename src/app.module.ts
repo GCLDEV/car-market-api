@@ -5,6 +5,7 @@ import { UsersModule } from './users/users.module';
 import { CarsModule } from './cars/cars.module';
 import { FavoritesModule } from './favorites/favorites.module';
 import { MessagesModule } from './messages/messages.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { UploadModule } from './upload/upload.module';
 
 @Module({
@@ -15,6 +16,7 @@ import { UploadModule } from './upload/upload.module';
     CarsModule,
     FavoritesModule,
     MessagesModule,
+    NotificationsModule,
     UploadModule,
   ],
 })

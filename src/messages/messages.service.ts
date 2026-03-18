@@ -3,14 +3,19 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import { NotificationType } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { FilterMessagesDto } from './dto/filter-messages.dto';
 
 @Injectable()
 export class MessagesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async create(createMessageDto: CreateMessageDto) {
     if (createMessageDto.senderId === createMessageDto.receiverId) {
@@ -19,7 +24,7 @@ export class MessagesService {
       );
     }
 
-    return this.prisma.message.create({
+    const message = await this.prisma.message.create({
       data: createMessageDto,
       include: {
         sender: { select: { id: true, name: true } },
@@ -27,6 +32,20 @@ export class MessagesService {
         car: { select: { id: true, title: true } },
       },
     });
+
+    await this.notificationsService.create({
+      userId: message.receiverId,
+      title: 'Nova mensagem',
+      message: `${message.sender?.name ?? 'Alguém'} enviou uma mensagem sobre o ${message.car?.title ?? 'anúncio'}.`,
+      type: NotificationType.MESSAGE,
+      data: {
+        conversationId: message.id,
+        carId: message.carId,
+        senderId: message.senderId,
+      },
+    });
+
+    return message;
   }
 
   async findConversation(

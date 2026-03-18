@@ -1,4 +1,4 @@
-import { PrismaClient, Role, CarStatus } from '@prisma/client';
+import { PrismaClient, Role, CarStatus, NotificationType } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
@@ -27,6 +27,7 @@ function avatarUrl(seed: string): string {
 
 async function main() {
   console.log('Limpando banco de dados...');
+  await prisma.notification.deleteMany();
   await prisma.message.deleteMany();
   await prisma.favorite.deleteMany();
   await prisma.car.deleteMany();
@@ -266,6 +267,69 @@ async function main() {
     },
   });
 
+  console.log('Criando notificações...');
+
+  const now = new Date();
+  const hoursAgo = (h: number) => new Date(now.getTime() - h * 60 * 60 * 1000);
+
+  await prisma.notification.createMany({
+    data: [
+      {
+        userId: seller1.id,
+        title: 'Nova mensagem',
+        message: 'João Comprador enviou uma mensagem sobre o Honda Civic EXL 2023.',
+        type: NotificationType.MESSAGE,
+        readAt: null,
+        data: { carId: civic.id, senderId: buyer1.id },
+        createdAt: hoursAgo(2),
+      },
+      {
+        userId: buyer1.id,
+        title: 'Nova mensagem',
+        message: 'Carlos Vendedor enviou uma mensagem sobre o Honda Civic EXL 2023.',
+        type: NotificationType.MESSAGE,
+        readAt: hoursAgo(1),
+        data: { carId: civic.id, senderId: seller1.id },
+        createdAt: hoursAgo(3),
+      },
+      {
+        userId: seller1.id,
+        title: 'Carro favoritado',
+        message: 'João Comprador adicionou seu Honda Civic EXL 2023 aos favoritos.',
+        type: NotificationType.FAVORITE,
+        readAt: null,
+        data: { carId: civic.id },
+        createdAt: hoursAgo(5),
+      },
+      {
+        userId: seller2.id,
+        title: 'Carro favoritado',
+        message: 'Ana Compradora adicionou seu Hyundai HB20 Sense 2021 aos favoritos.',
+        type: NotificationType.FAVORITE,
+        readAt: hoursAgo(12),
+        data: { carId: hb20.id },
+        createdAt: hoursAgo(24),
+      },
+      {
+        userId: seller2.id,
+        title: 'Nova mensagem',
+        message: 'João Comprador enviou uma mensagem sobre o Chevrolet Tracker Premier 2024.',
+        type: NotificationType.MESSAGE,
+        readAt: null,
+        data: { carId: tracker.id, senderId: buyer1.id },
+        createdAt: hoursAgo(1),
+      },
+      {
+        userId: buyer1.id,
+        title: 'Lembrete',
+        message: 'Você tem conversas sem resposta. Responda para não perder vendas!',
+        type: NotificationType.OTHER,
+        readAt: null,
+        createdAt: hoursAgo(48),
+      },
+    ],
+  });
+
   console.log('\nSeed concluído com sucesso!');
   console.log('\nUsuários criados:');
   console.log('┌──────────────────────┬─────────────────────────┬─────────┐');
@@ -279,6 +343,7 @@ async function main() {
   console.log('└──────────────────────┴─────────────────────────┴─────────┘');
   console.log(`\nSenha de todos: ${DEFAULT_PASSWORD}`);
   console.log(`Carros: ${[civic.id, corolla.id, tracker.id, hb20.id, gol.id].length} criados`);
+  console.log('Notificações: 6 criadas');
 }
 
 main()
