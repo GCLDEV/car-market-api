@@ -3,6 +3,7 @@ import {
   WebSocketServer,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  SubscribeMessage,
 } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 import type { Socket } from 'socket.io';
@@ -11,6 +12,12 @@ import { JwtService } from '@nestjs/jwt';
 import type { Message } from '@prisma/client';
 
 const USER_ROOM_PREFIX = 'user:';
+
+export interface TypingPayload {
+  carId: string;
+  receiverId: string;
+  senderName?: string;
+}
 
 @WebSocketGateway({
   cors: { origin: '*' },
@@ -56,6 +63,38 @@ export class MessagesGateway implements OnGatewayConnection, OnGatewayDisconnect
   handleDisconnect(client: Socket) {
     this.connectedUsers.delete(client.id);
     this.logger.log(`Socket ${client.id} desconectado`);
+  }
+
+  /**
+   * Indica que o usuário está digitando na conversa.
+   */
+  @SubscribeMessage('typing:start')
+  handleTypingStart(
+    client: Socket,
+    payload: TypingPayload,
+  ): void {
+    const senderId = this.connectedUsers.get(client.id);
+    if (!senderId || !payload?.carId || !payload?.receiverId) return;
+    const recipientRoom = `${USER_ROOM_PREFIX}${payload.receiverId}`;
+    this.server.to(recipientRoom).emit('typing:start', {
+      carId: payload.carId,
+      senderId,
+      senderName: payload.senderName ?? 'Alguém',
+    });
+  }
+
+  /**
+   * Indica que o usuário parou de digitar.
+   */
+  @SubscribeMessage('typing:stop')
+  handleTypingStop(client: Socket, payload: TypingPayload): void {
+    const senderId = this.connectedUsers.get(client.id);
+    if (!senderId || !payload?.carId || !payload?.receiverId) return;
+    const recipientRoom = `${USER_ROOM_PREFIX}${payload.receiverId}`;
+    this.server.to(recipientRoom).emit('typing:stop', {
+      carId: payload.carId,
+      senderId,
+    });
   }
 
   /**

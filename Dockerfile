@@ -18,8 +18,10 @@ COPY . .
 # Gera os artefatos do Prisma
 RUN pnpm prisma generate
 
-# Comando de dev (migração + start:dev)
-CMD ["sh", "-c", "pnpm prisma migrate deploy 2>/dev/null || pnpm prisma migrate dev --name init && pnpm start:dev"]
+# Script de espera + migração + start
+COPY docker-entrypoint.sh /app/docker-entrypoint.sh
+RUN chmod +x /app/docker-entrypoint.sh
+CMD ["sh", "/app/docker-entrypoint.sh"]
 
 # ===================== BUILD =====================
 FROM base AS build
