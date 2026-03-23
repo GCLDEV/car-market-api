@@ -7,6 +7,7 @@ import { FavoritesModule } from './favorites/favorites.module';
 import { MessagesModule } from './messages/messages.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { UploadModule } from './upload/upload.module';
+import { PushModule } from './push/push.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { UploadModule } from './upload/upload.module';
     MessagesModule,
     NotificationsModule,
     UploadModule,
+    PushModule,
   ],
 })
 export class AppModule {}

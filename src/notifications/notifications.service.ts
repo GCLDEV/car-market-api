@@ -1,21 +1,39 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { NotificationType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly pushService: PushService,
+  ) {}
 
   async create(createNotificationDto: CreateNotificationDto) {
     const { data: jsonData, ...rest } = createNotificationDto;
-    return this.prisma.notification.create({
+    const notification = await this.prisma.notification.create({
       data: {
         ...rest,
         data: (jsonData as Prisma.InputJsonValue) ?? undefined,
       },
     });
+
+    if (rest.type === NotificationType.MESSAGE && rest.userId) {
+      this.pushService
+        .sendToUser(rest.userId, {
+          title: rest.title,
+          body: rest.message,
+          data: (jsonData as Record<string, unknown>) ?? {},
+        })
+        .catch(() => {
+          // Log já tratado no PushService
+        });
+    }
+
+    return notification;
   }
 
   async findAllByUser(userId: string, pagination: PaginationQueryDto) {
