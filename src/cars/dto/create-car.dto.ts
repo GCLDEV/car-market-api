@@ -63,6 +63,12 @@ export class CreateCarDto {
   @MaxLength(2048)
   imageUrl?: string;
 
+  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/xxx/car.mp4' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  videoUrl?: string;
+
   /** @internal - preenchido pelo backend via token */
   userId?: string;
 }

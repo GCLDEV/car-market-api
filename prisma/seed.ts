@@ -21,6 +21,15 @@ const CAR_IMAGES: Record<string, string> = {
   gol: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEit4w2wcntIJreTiei0xwXs7PN_GWVcPjd3QEFAiKPClXJ9-KXeGpvf0TtkJjbHvvQQZm-vT2Jdlh1IEaEuJGy5J2v5qY_vlHx_UFSznrG1x0C4CTRLTLVXB-zmCWVhZbXMn1WXLgvtEn4/s640-rw/VW-Gol-2019+%25287%2529.JPG',
 };
 
+// Vídeos públicos de carros (Mixkit, uso livre) para demonstração
+const CAR_VIDEOS: Record<string, string> = {
+  civic: 'https://assets.mixkit.co/videos/7915/7915-720.mp4',
+  corolla: 'https://assets.mixkit.co/videos/8059/8059-720.mp4',
+  tracker: 'https://assets.mixkit.co/videos/8099/8099-720.mp4',
+  hb20: 'https://assets.mixkit.co/videos/2022/2022-720.mp4',
+  gol: 'https://assets.mixkit.co/videos/7920/7920-720.mp4',
+};
+
 function avatarUrl(seed: string): string {
   return `${AVATAR_BASE}?seed=${encodeURIComponent(seed)}&size=200`;
 }
@@ -107,6 +116,7 @@ async function main() {
       description:
         'Civic EXL completo, único dono, revisões na concessionária. IPVA pago, sem multas.',
       imageUrl: CAR_IMAGES.civic,
+      videoUrl: CAR_VIDEOS.civic,
       status: CarStatus.ACTIVE,
       userId: seller1.id,
     },
@@ -124,6 +134,7 @@ async function main() {
       description:
         'Corolla XEi automático, bancos em couro, central multimídia. Pneus novos.',
       imageUrl: CAR_IMAGES.corolla,
+      videoUrl: CAR_VIDEOS.corolla,
       status: CarStatus.ACTIVE,
       userId: seller1.id,
     },
@@ -141,6 +152,7 @@ async function main() {
       description:
         'Tracker Premier turbo, teto solar, câmera 360°. Ainda na garantia de fábrica.',
       imageUrl: CAR_IMAGES.tracker,
+      videoUrl: CAR_VIDEOS.tracker,
       status: CarStatus.ACTIVE,
       userId: seller2.id,
     },
@@ -158,6 +170,7 @@ async function main() {
       description:
         'HB20 Sense 1.0, direção elétrica, ar condicionado. Ótimo custo-benefício.',
       imageUrl: CAR_IMAGES.hb20,
+      videoUrl: CAR_VIDEOS.hb20,
       status: CarStatus.ACTIVE,
       userId: seller2.id,
     },
@@ -174,8 +187,41 @@ async function main() {
       color: 'Prata',
       description: 'Gol 1.6 MSI, completo. Carro já vendido.',
       imageUrl: CAR_IMAGES.gol,
+      videoUrl: CAR_VIDEOS.gol,
       status: CarStatus.SOLD,
       userId: seller1.id,
+    },
+  });
+
+  const argo = await prisma.car.create({
+    data: {
+      title: 'Fiat Argo Drive 2020 - Pausado',
+      brand: 'Fiat',
+      model: 'Argo',
+      year: 2020,
+      price: 62000.0,
+      mileage: 47000,
+      color: 'Vermelho',
+      description: 'Argo Drive 1.3, ar condicionado, central multimídia. Anúncio pausado.',
+      imageUrl:
+        'https://images.pexels.com/photos/210019/pexels-photo-210019.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1',
+      videoUrl: 'https://assets.mixkit.co/videos/17262/17262-720.mp4',
+      status: CarStatus.PAUSED,
+      userId: seller2.id,
+    },
+  });
+
+  const onix = await prisma.car.create({
+    data: {
+      title: 'Chevrolet Onix LT 2018',
+      brand: 'Chevrolet',
+      model: 'Onix',
+      year: 2018,
+      price: 52000.0,
+      mileage: 89000,
+      color: 'Branco',
+      status: CarStatus.INACTIVE,
+      userId: seller2.id,
     },
   });
 
@@ -188,6 +234,8 @@ async function main() {
       { userId: buyer2.id, carId: corolla.id },
       { userId: buyer2.id, carId: hb20.id },
       { userId: buyer2.id, carId: civic.id },
+      { userId: admin.id, carId: corolla.id },
+      { userId: admin.id, carId: gol.id },
     ],
   });
 
@@ -267,6 +315,44 @@ async function main() {
     },
   });
 
+  await prisma.message.create({
+    data: {
+      content: 'Olá Carlos, o Civic ainda está com o vídeo atualizado?',
+      senderId: admin.id,
+      receiverId: seller1.id,
+      carId: civic.id,
+      readAt: new Date(),
+    },
+  });
+
+  await prisma.message.create({
+    data: {
+      content: 'Sim, atualizei o anúncio hoje. Pode conferir!',
+      senderId: seller1.id,
+      receiverId: admin.id,
+      carId: civic.id,
+    },
+  });
+
+  await prisma.message.create({
+    data: {
+      content: 'Maria, o Tracker tem laudo cautelar?',
+      senderId: admin.id,
+      receiverId: seller2.id,
+      carId: tracker.id,
+      readAt: new Date(),
+    },
+  });
+
+  await prisma.message.create({
+    data: {
+      content: 'Tem sim, envio o documento por aqui.',
+      senderId: seller2.id,
+      receiverId: admin.id,
+      carId: tracker.id,
+    },
+  });
+
   console.log('Criando notificações...');
 
   const now = new Date();
@@ -327,6 +413,32 @@ async function main() {
         readAt: null,
         createdAt: hoursAgo(48),
       },
+      {
+        userId: seller1.id,
+        title: 'Anúncio atualizado',
+        message: 'Seu anúncio do Honda Civic EXL 2023 foi atualizado com sucesso.',
+        type: NotificationType.CAR_UPDATE,
+        readAt: null,
+        data: { carId: civic.id },
+        createdAt: hoursAgo(6),
+      },
+      {
+        userId: admin.id,
+        title: 'Carro favoritado',
+        message: 'Você adicionou o Toyota Corolla XEi 2022 aos favoritos.',
+        type: NotificationType.FAVORITE,
+        readAt: hoursAgo(4),
+        data: { carId: corolla.id },
+        createdAt: hoursAgo(8),
+      },
+      {
+        userId: admin.id,
+        title: 'Bem-vindo',
+        message: 'Use o painel administrativo para gerenciar usuários e anúncios.',
+        type: NotificationType.OTHER,
+        readAt: null,
+        createdAt: hoursAgo(72),
+      },
     ],
   });
 
@@ -342,8 +454,10 @@ async function main() {
   console.log('│ Ana Compradora       │ ana@email.com           │ BUYER   │');
   console.log('└──────────────────────┴─────────────────────────┴─────────┘');
   console.log(`\nSenha de todos: ${DEFAULT_PASSWORD}`);
-  console.log(`Carros: ${[civic.id, corolla.id, tracker.id, hb20.id, gol.id].length} criados`);
-  console.log('Notificações: 6 criadas');
+  console.log(
+    `Carros: ${[civic.id, corolla.id, tracker.id, hb20.id, gol.id, argo.id, onix.id].length} criados`,
+  );
+  console.log('Notificações: 9 criadas');
 }
 
 main()
